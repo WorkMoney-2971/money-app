@@ -234,6 +234,8 @@ select.inp{appearance:auto}
 .tinfo{font-size:13.5px;line-height:1.55;padding-bottom:10px}.tinfo p{margin:6px 0}
 .calc{background:var(--soft);border-radius:12px;padding:10px;margin-top:8px}.calc .inp{margin:6px 0 0}.cres{font-size:13px;margin-top:8px}
 .card.warn{border-color:#e0a23a}
+.tit{display:grid;grid-template-columns:1fr 120px 32px;gap:6px;padding:8px 0;border-top:1px solid var(--line);align-items:center}.tit .inp{margin:0;height:40px;font-size:14px;width:100%;min-width:0}.tit .binp{width:100%;height:40px;grid-column:2/4}.tit input[data-f=n]{grid-column:1/3}
+.lnk{background:none;border:0;padding:0 0 0 4px;color:var(--tr);text-decoration:underline;font-size:11.5px}
 .tsl{font-size:11.5px;opacity:.75;margin-bottom:2px}.tf.tlk .binp{background:transparent;border-style:dashed;color:var(--mute)}.tf small.tl2{color:var(--tr)}
 </style>
 </head>
@@ -301,7 +303,7 @@ const DEF_CATS=[
 const DEF_ACCTS=[{id:'cash',name:'เงินสด',kind:'cash'},{id:'bank',name:'ธนาคาร',kind:'bank'}];
 const KIND={cash:'เงินสด',bank:'บัญชีธนาคาร',credit:'บัตรเครดิต'};
 const CFG=['cats','accts','budgets','recur','quick','goals','debts','worth','tax','pin'];
-const blank=()=>({cats:DEF_CATS.map(c=>({...c})),accts:DEF_ACCTS.map(a=>({...a})),budgets:{},recur:[],quick:[],goals:[],debts:[],worth:{items:[],hist:{}},tax:{y:'',d:{},map:{}},pin:'',months:{}});
+const blank=()=>({cats:DEF_CATS.map(c=>({...c})),accts:DEF_ACCTS.map(a=>({...a})),budgets:{},recur:[],quick:[],goals:[],debts:[],worth:{items:[],hist:{}},tax:{y:'',d:{},map:{},it:{}},pin:'',months:{}});
 function cleanItem(e){
   if(!e||typeof e!=='object'||!isD(e.date)||!['in','ex','tr','sd','sw'].includes(e.t))return null;
   const amt=num(e.amt);if(!(amt>0))return null;
@@ -339,12 +341,15 @@ const TYR={2568:{sso:9000,erc:50000,trv:30000,bld:1,esgx:1,ltf:300000},2569:{sso
 const tyr=y=>TYR[y]||TYR[2569];
 const taxYears=()=>{const n=new Date().getFullYear()+543,ys=[];for(let y=Math.max(2568,n-3);y<=Math.max(2569,n);y++)ys.push(y);return ys};
 /* field spec: [key,label,hint,type] type: n=money c=count b=yes/no */
+const TINCK=['i1','i2','i3','i7','i8','i9','r1','r2','r3','r4','r5','m1','m2','i4a','i4b'];
 function normTax(t){
   t=t&&typeof t==='object'?t:{};const d={},map={};
   if(t.d&&typeof t.d==='object')for(const y of Object.keys(t.d)){if(!/^25\d\d$/.test(y)||!t.d[y]||typeof t.d[y]!=='object')continue;const o={};
     for(const k of Object.keys(t.d[y]))if(/^[a-z0-9]{1,8}$/.test(k)){const v=Math.min(1e11,Math.max(0,num(t.d[y][k])));if(v)o[k]=v}d[y]=o}
   if(t.map&&typeof t.map==='object')for(const k of Object.keys(t.map)){const v=str(t.map[k],8);if(TMAP[v]||TEMAP[v])map[str(k,40)]=v}
-  return{y:/^25\d\d$/.test(t.y)?t.y:'',d,map,...(t.off?{off:1}:{})};
+  const it={};if(t.it&&typeof t.it==='object')for(const y of Object.keys(t.it)){if(!/^25\d\d$/.test(y))continue;
+    const xs=arr(t.it[y]).filter(x=>x&&x.id&&TINCK.includes(x.k)).slice(0,50).map(x=>({id:str(x.id,40),n:str(x.n,40),k:x.k,a:Math.min(1e11,Math.max(0,num(x.a)))}));if(xs.length)it[y]=xs}
+  return{y:/^25\d\d$/.test(t.y)?t.y:'',d,map,it,...(t.off?{off:1}:{})};
 }
 const TMAP={x:'ไม่นับเป็นเงินได้ (เช่น เงินที่พ่อแม่ให้ เงินคืน)',i1:'เงินเดือน/โบนัส 40(1)',i2:'ฟรีแลนซ์ 40(2)',i3:'ลิขสิทธิ์ 40(3)',i4a:'ดอกเบี้ย 40(4)',i4b:'เงินปันผล 40(4)',r1:'ค่าเช่าบ้าน 40(5)',r4:'ค่าเช่ารถ 40(5)',m1:'แพทย์ 40(6)',m2:'วิชาชีพอื่น 40(6)',i7:'รับเหมา 40(7)',i8:'ค้าขาย/อื่นๆ 40(8)',i9:'นักร้อง/นักแสดง/พวงมาลัย 40(8)'};
 const TEMAP={x:'ไม่ใช่รายการลดหย่อน',sso:'ประกันสังคม',life:'ประกันชีวิต',hl:'ประกันสุขภาพตัวเอง',phl:'ประกันสุขภาพพ่อแม่',spl:'ประกันชีวิตคู่สมรส',pen:'ประกันบำนาญ',pvd:'กองทุนสำรองเลี้ยงชีพ',gpf:'กบข.',rmf:'RMF',nsf:'กอช.',esg:'Thai ESG',home:'ดอกเบี้ยเงินกู้บ้าน (เฉพาะดอกเบี้ย)',preg:'ฝากครรภ์/คลอดบุตร',erc:'ช้อปลดหย่อน',d2:'บริจาคการศึกษา/รพ.รัฐ (2 เท่า)',d1:'บริจาคทั่วไป',pty:'บริจาคพรรคการเมือง'};
@@ -907,11 +912,14 @@ function taxLinked(y){const gy=String(y-543),cs=new Map(S.cats.map(c=>[c.id,c]))
   all().forEach(e=>{if((e.t!=='in'&&e.t!=='ex')||e.date.slice(0,4)!==gy)return;const c=cs.get(e.cat);if(!c)return;const k=taxKey(c);if(k==='x')return;
     if(e.t==='in'?!TMAP[k]:!TEMAP[k])return;sum[k]=(sum[k]||0)+e.amt;(src[k]||(src[k]=new Set)).add(c.name);if(e.date>last)last=e.date});
   for(const k in sum)sum[k]=Math.round(sum[k]*100)/100;return{sum,src,last}}
-const taxIn=y=>({...taxD(y),...taxLinked(y).sum});
+const taxItems=y=>S.tax.it[y]||(S.tax.it[y]=[]);
+function taxIn(y){const g={...taxD(y)},L=taxLinked(y).sum;for(const k in L)if(!g['o'+k])g[k]=L[k];
+  taxItems(y).forEach(x=>{if(x.a>0)g[x.k]=Math.round(((+g[x.k]||0)+x.a)*100)/100});return g}
+const TINL={i1:'เงินเดือน/โบนัส 40(1)',i2:'ฟรีแลนซ์/นายหน้า 40(2)',i3:'ลิขสิทธิ์ 40(3)',i7:'รับเหมา 40(7)',i8:'ค้าขาย/ธุรกิจ/อื่นๆ 40(8)',i9:'นักร้อง/นักแสดง 40(8)',r1:'ค่าเช่าบ้าน/อาคาร 40(5)',r2:'ค่าเช่าที่ดินเกษตร 40(5)',r3:'ค่าเช่าที่ดินอื่น 40(5)',r4:'ค่าเช่ารถ 40(5)',r5:'ค่าเช่าทรัพย์สินอื่น 40(5)',m1:'แพทย์ 40(6)',m2:'วิชาชีพอิสระอื่น 40(6)',i4a:'ดอกเบี้ย 40(4)',i4b:'เงินปันผล 40(4)'},tincLabel=k=>TINL[k]||k;
 const TPROJ=['i1','i2','i3','i4a','i4b','i7','i8','i9','r1','r2','r3','r4','r5','m1','m2','sso','pvd','gpf','tch'];
 function taxProj(y){const now=new Date();if(now.getFullYear()+543!==y||S.tax.off)return null;
   const L=taxLinked(y);if(!Object.keys(L.sum).some(k=>TMAP[k]))return null;const doy=(now-new Date(now.getFullYear(),0,1))/864e5+1;if(doy>358)return null;
-  const f=365/doy,g={...taxD(y)};for(const k in L.sum)g[k]=TPROJ.includes(k)?Math.round(L.sum[k]*f):L.sum[k];return taxCalc(y,g)}
+  const f=365/doy,g={...taxD(y)};for(const k in L.sum)if(!g['o'+k])g[k]=TPROJ.includes(k)?Math.round(L.sum[k]*f):L.sum[k];taxItems(y).forEach(x=>{if(x.a>0)g[x.k]=(+g[x.k]||0)+x.a});return taxCalc(y,g)}
 function taxNow(){const y=new Date().getFullYear()+543,L=taxLinked(y);if(!Object.keys(L.sum).some(k=>TMAP[k]))return null;return{y,c:taxCalc(y,taxIn(y)),pj:taxProj(y)}}
 function taxTile(){const t=taxNow();if(!t)return '';const v=t.pj?t.pj.tax:t.c.tax;
   return `<button class="card svt" data-a="taxgo"><span>ภาษีเงินได้ปี ${t.y}<small style="display:block;font-size:12px;color:var(--mute)">${t.pj?'คาดการณ์ทั้งปีจากรายรับที่บันทึก':'จากรายรับที่บันทึกทั้งปี'}</small></span><span><b class="num">${baht(Math.round(v))}</b> ›</span></button>`}
@@ -933,14 +941,23 @@ function taxSumHTML(y,c){
 }
 function taxField(y,[k,l,h,t],hint,L){
   const g=taxD(y),val=g[k]||'';
-  if(L&&L.sum[k]&&t!=='b')return `<div class="tf tlk"><span>${l}<small>${h}</small><small class="tl2">🔗 จากหมวด ${esc([...L.src[k]].join(', '))}</small><small class="th" data-h="${k}">${hint[k]||''}</small></span><input class="binp num" value="${fmt(L.sum[k])}" readonly tabindex="-1" aria-label="${esc(l)} (จากแอป)"></div>`;
+  const ix=t!=='b'?taxItems(y).filter(x=>x.k===k&&x.a>0).reduce((a,x)=>a+x.a,0):0,ixs=ix?`<small class="tl2">+ รายการที่เพิ่มเอง ${fmt(ix)}</small>`:'';
+  if(L&&L.sum[k]&&t!=='b'&&g['o'+k])return `<div class="tf"><span>${l}<small>${h}</small><small class="tl2">✏️ แก้เอง (ยอดจากแอป ${fmt(L.sum[k])}) <button class="lnk" data-a="taxov" data-k="${k}">ใช้ยอดจากแอป</button></small>${ixs}<small class="th" data-h="${k}">${hint[k]||''}</small></span><input class="binp num" data-t="${k}" inputmode="decimal" value="${val}" placeholder="0" aria-label="${esc(l)}"></div>`;
+  if(L&&L.sum[k]&&t!=='b')return `<div class="tf tlk"><span>${l}<small>${h}</small><small class="tl2">🔗 จากหมวด ${esc([...L.src[k]].join(', '))} <button class="lnk" data-a="taxov" data-k="${k}">แก้เอง</button></small>${ixs}<small class="th" data-h="${k}">${hint[k]||''}</small></span><input class="binp num" value="${fmt(L.sum[k])}" readonly tabindex="-1" aria-label="${esc(l)} (จากแอป)"></div>`;
   if(t==='b')return `<label class="tf tb"><input type="checkbox" data-tb="${k}" ${val?'checked':''}><span>${l}<small>${h}</small></span></label>`;
-  return `<div class="tf"><span>${l}<small>${h}</small><small class="th" data-h="${k}">${hint[k]||''}</small></span><input class="binp num" data-t="${k}" inputmode="${t==='c'?'numeric':'decimal'}" value="${val}" placeholder="0" aria-label="${esc(l)}"></div>`;
+  return `<div class="tf"><span>${l}<small>${h}</small>${ixs}<small class="th" data-h="${k}">${hint[k]||''}</small></span><input class="binp num" data-t="${k}" inputmode="${t==='c'?'numeric':'decimal'}" value="${val}" placeholder="0" aria-label="${esc(l)}"></div>`;
 }
+function taxItemsHTML(y){const xs=taxItems(y);
+  return `<div class="wg" style="margin-top:10px">เงินได้ที่เพิ่มเอง</div>${xs.map(x=>`<div class="tit"><input class="inp" data-ti="${esc(x.id)}" data-f="n" maxlength="40" placeholder="ชื่อ เช่น ค่าตัวงานอีเวนต์" value="${esc(x.n)}" aria-label="ชื่อเงินได้">
+   <button class="x" data-a="taxidel" data-id="${esc(x.id)}" aria-label="ลบ">✕</button>
+   <select class="inp" data-ti="${esc(x.id)}" data-f="k" aria-label="ประเภทเงินได้">${opt(TINCK.map(k=>[k,tincLabel(k)]),x.k)}</select>
+   <input class="binp num" data-ti="${esc(x.id)}" data-f="a" inputmode="decimal" placeholder="0" value="${x.a||''}" aria-label="จำนวนเงินทั้งปี"></div>`).join('')}
+  <button class="btn soft" data-a="taxiadd" style="margin-top:8px">+ เพิ่มเงินได้</button>
+  <div class="note">เพิ่มแหล่งเงินได้อื่นเองได้ไม่จำกัด ตั้งชื่อ เลือกประเภท ใส่ยอดทั้งปี ยอดจะถูกบวกเข้ากับประเภทที่เลือก · ช่องที่ดึงจากแอป (🔗) กด "แก้เอง" เพื่อพิมพ์ตัวเลขเองได้</div>`}
 function taxGroups(y,groups,c,openAll){
   const hint=taxHints(y,c),g=taxIn(y),L=taxLinked(y);
   return groups.map(([id,title,fs])=>{const n=fs.filter(f=>+g[f[0]]).length;
-    return `<details class="tg"${openAll||n||['inc','wh','fam','ins'].includes(id)?' open':''}><summary><b>${title}</b><small>${n?n+' รายการ':''}</small></summary>${fs.map(f=>taxField(y,f,hint,L)).join('')}</details>`}).join('');
+    return `<details class="tg"${openAll||n||['inc','wh','fam','ins'].includes(id)?' open':''}><summary><b>${title}</b><small>${n?n+' รายการ':''}</small></summary>${fs.map(f=>taxField(y,f,hint,L)).join('')}${id==='inc'?taxItemsHTML(y):''}</details>`}).join('');
 }
 V.tax=()=>{
   const y=taxY(),c=taxCalc(y,taxIn(y)),ys=taxYears();
@@ -1033,6 +1050,9 @@ function taxLive(t){
     o.innerHTML=v?`ราคาก่อน VAT <b>${fmt(inc?v-vat:v)}</b> · VAT 7% <b>${fmt(vat)}</b> · รวม <b>${fmt(inc?v:v+vat)}</b>`:'ใส่ยอดเงินเพื่อคำนวณ';return true}
   if(t.id==='whv'||t.id==='whr'){const v=num($('#whv').value),r=+$('#whr').value/100,o=$('#whout');
     o.innerHTML=v?`ถูกหักภาษี <b>${fmt(v*r)}</b> · ได้รับจริง <b>${fmt(v-v*r)}</b>`:'ใส่ยอดเงินเพื่อคำนวณ';return true}
+  if(t.dataset.ti&&t.dataset.f==='a'){const y=taxY(),x=taxItems(y).find(z=>z.id===t.dataset.ti);if(!x)return true;x.a=Math.max(0,num(t.value));
+    const c=taxCalc(y,taxIn(y)),h=taxHints(y,c);$('#tsum').innerHTML=taxSumHTML(y,c);document.querySelectorAll('[data-h]').forEach(el=>{el.innerHTML=h[el.dataset.h]||''});return true}
+  if(t.dataset.ti)return true;
   if(t.dataset.t){const y=taxY(),g=taxD(y),k=t.dataset.t;let v=Math.max(0,num(t.value));if(['k1','k2','par','dis'].includes(k))v=Math.min(k==='par'?4:20,Math.floor(v));
     if(v)g[k]=v;else delete g[k];const c=taxCalc(y,taxIn(y)),h=taxHints(y,c);$('#tsum').innerHTML=taxSumHTML(y,c);
     document.querySelectorAll('[data-h]').forEach(el=>{el.innerHTML=h[el.dataset.h]||''});return true}
@@ -1249,7 +1269,7 @@ function applyImport(n,merge){
   if(merge){
     const byId=(a,b)=>{const m=new Map(a.map(x=>[x.id,x]));b.forEach(x=>{if(!m.has(x.id))m.set(x.id,x)});return[...m.values()]};
     const months={...S.months};for(const k of Object.keys(n.months))months[k]=byId(months[k]||[],n.months[k]);
-    S={...S,cats:byId(S.cats,n.cats),accts:byId(S.accts,n.accts),budgets:{...n.budgets,...S.budgets},recur:byId(S.recur,n.recur),quick:byId(S.quick,n.quick),goals:byId(S.goals,n.goals),debts:byId(S.debts,n.debts),worth:{items:byId(S.worth.items,n.worth.items),hist:{...n.worth.hist,...S.worth.hist}},tax:{y:S.tax.y||n.tax.y,d:{...n.tax.d,...S.tax.d},map:{...n.tax.map,...S.tax.map}},months};
+    S={...S,cats:byId(S.cats,n.cats),accts:byId(S.accts,n.accts),budgets:{...n.budgets,...S.budgets},recur:byId(S.recur,n.recur),quick:byId(S.quick,n.quick),goals:byId(S.goals,n.goals),debts:byId(S.debts,n.debts),worth:{items:byId(S.worth.items,n.worth.items),hist:{...n.worth.hist,...S.worth.hist}},tax:{y:S.tax.y||n.tax.y,d:{...n.tax.d,...S.tax.d},map:{...n.tax.map,...S.tax.map},it:{...n.tax.it,...S.tax.it}},months};
   }else S={...n,pin:S.pin};
   persistAll(old);pendingImp=null;render();toast(merge?'รวมข้อมูลแล้ว':'กู้คืนข้อมูลแล้ว');
 }
@@ -1272,6 +1292,12 @@ const A={
   taxtab:el=>{taxTab=el.dataset.v;$('#main').scrollTop=0;render()},
   taxy:el=>{S.tax.y=el.dataset.v;persist('cfg');render()},
   taxgo:()=>{S.tax.y=String(new Date().getFullYear()+543);taxTab='res';go('tax')},
+  taxiadd:()=>{const y=taxY(),xs=taxItems(y);if(xs.length>=50)return toast('เพิ่มได้สูงสุด 50 รายการ');const id=uid();xs.push({id,n:'',k:'i8',a:0});persist('cfg');render();
+    const el=document.querySelector(`[data-ti="${id}"][data-f="n"]`);if(el){el.scrollIntoView({block:'center'});el.focus()}},
+  taxidel:el=>{const y=taxY(),xs=taxItems(y),i=xs.findIndex(z=>z.id===el.dataset.id);if(i<0)return;const [x]=xs.splice(i,1);persist('cfg');render();
+    toast('ลบ "'+(x.n||'รายการ')+'" แล้ว',()=>{taxItems(y).splice(i,0,x);persist('cfg');render();toast('กู้คืนแล้ว')})},
+  taxov:el=>{const y=taxY(),g=taxD(y),k=el.dataset.k;if(g['o'+k]){delete g['o'+k];delete g[k]}else{g['o'+k]=1;g[k]=taxLinked(y).sum[k]||0}persist('cfg');render();
+    if(g['o'+k]){const i=document.querySelector(`[data-t="${k}"]`);if(i){i.focus();i.select()}}},
   taxlink:el=>{if(S.tax.off)delete S.tax.off;else S.tax.off=1;persist('cfg');render();toast(S.tax.off?'ปิดการเชื่อมแล้ว':'เชื่อมกับรายการในแอปแล้ว')},
   go:el=>go(el.dataset.v),
   sub:el=>go(el.dataset.v),
@@ -1350,7 +1376,8 @@ $('#main').addEventListener('click',e=>{const el=e.target.closest('[data-a]');if
 $('#main').addEventListener('input',e=>{if(view==='tax'&&taxLive(e.target))return;if(e.target.id==='srch'){srch=e.target.value;$('#lst').innerHTML=dayGroups(filt(all().filter(x=>inP(x.date,mode,cur))))}});
 $('#main').addEventListener('change',e=>{
   const t=e.target;
-  if(view==='tax'){if(t.dataset.t){persist('cfg');return}if(t.dataset.tb){const g=taxD(taxY());if(t.checked)g[t.dataset.tb]=1;else delete g[t.dataset.tb];persist('cfg');render();return}if(t.dataset.tm){S.tax.map[t.dataset.tm]=t.value;persist('cfg');render();return}if(taxLive(t))return}
+  if(view==='tax'){if(t.dataset.ti){const x=taxItems(taxY()).find(z=>z.id===t.dataset.ti);if(x){if(t.dataset.f==='n')x.n=str(t.value,40);else if(t.dataset.f==='k'&&TINCK.includes(t.value)){x.k=t.value;persist('cfg');render();return}else x.a=Math.max(0,num(t.value));persist('cfg');if(t.dataset.f==='a')render()}return}
+  if(t.dataset.t){persist('cfg');return}if(t.dataset.tb){const g=taxD(taxY());if(t.checked)g[t.dataset.tb]=1;else delete g[t.dataset.tb];persist('cfg');render();return}if(t.dataset.tm){S.tax.map[t.dataset.tm]=t.value;persist('cfg');render();return}if(taxLive(t))return}
   if(t.dataset.w){const x=S.worth.items.find(y=>y.id===t.dataset.w);if(x){x.value=Math.abs(num(t.value));worthSnap();persist('cfg');render();toast('บันทึกแล้ว')}}
   else if(t.dataset.b){const v=num(t.value);if(v>0)S.budgets[t.dataset.b]=v;else delete S.budgets[t.dataset.b];persist('cfg');render();toast('บันทึกงบแล้ว')}
   else if(t.id==='impfile'&&t.files[0]){const f=t.files[0];if(f.size>15e6)return toast('ไฟล์ใหญ่เกินไป');f.text().then(checkImport,()=>toast('อ่านไฟล์ไม่ได้'))}
