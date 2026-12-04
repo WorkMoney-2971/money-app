@@ -337,7 +337,7 @@ const WGA=['dep','inv','prop','oth'],WGL=['card','loan','loth'];
 const TBR=[[150000,0],[300000,.05],[500000,.1],[750000,.15],[1e6,.2],[2e6,.25],[5e6,.3],[Infinity,.35]];
 const TYR={2568:{sso:9000,erc:50000,trv:30000,bld:1,esgx:1,ltf:300000},2569:{sso:10500,erc:50000,trv:0,bld:0,esgx:0,ltf:50000}};
 const tyr=y=>TYR[y]||TYR[2569];
-const taxYears=()=>{const n=new Date().getFullYear()+543,ys=[2568,2569];if(n>2569)ys.push(n);return ys};
+const taxYears=()=>{const n=new Date().getFullYear()+543,ys=[];for(let y=Math.max(2568,n-3);y<=Math.max(2569,n);y++)ys.push(y);return ys};
 /* field spec: [key,label,hint,type] type: n=money c=count b=yes/no */
 function normTax(t){
   t=t&&typeof t==='object'?t:{};const d={},map={};
@@ -917,7 +917,7 @@ function taxTile(){const t=taxNow();if(!t)return '';const v=t.pj?t.pj.tax:t.c.ta
   return `<button class="card svt" data-a="taxgo"><span>ภาษีเงินได้ปี ${t.y}<small style="display:block;font-size:12px;color:var(--mute)">${t.pj?'คาดการณ์ทั้งปีจากรายรับที่บันทึก':'จากรายรับที่บันทึกทั้งปี'}</small></span><span><b class="num">${baht(Math.round(v))}</b> ›</span></button>`}
 function taxMenuSub(){const t=taxNow();return t?'ภาษีปี '+t.y+' ประมาณ '+baht(Math.round(t.pj?t.pj.tax:t.c.tax)):'ภาษีเงินได้ ลดหย่อน ภาษีอื่นๆ'}
 let taxTab='inc';
-const taxY=()=>{const ys=taxYears();return ys.includes(+S.tax.y)?+S.tax.y:ys[ys.length>2?ys.length-1:1]};
+const taxY=()=>{const ys=taxYears(),n=new Date().getFullYear()+543;return ys.includes(+S.tax.y)?+S.tax.y:ys.includes(n)?n:ys[ys.length-1]};
 const taxD=y=>S.tax.d[y]||(S.tax.d[y]={});
 function taxHints(y,c){
   const g=taxIn(y),out={};const all2=[...TINC,...TDED(y)].flatMap(x=>x[2]);
@@ -946,7 +946,7 @@ V.tax=()=>{
   const y=taxY(),c=taxCalc(y,taxIn(y)),ys=taxYears();
   const tabs=[['inc','1 เงินได้'],['ded','2 ลดหย่อน'],['res','3 ผลลัพธ์'],['info','ความรู้ภาษี']];
   let h=`<div class="seg" style="margin:0 0 8px;grid-template-columns:repeat(${tabs.length},1fr)">${tabs.map(([k,l])=>`<button data-a="taxtab" data-v="${k}" class="${taxTab===k?'on':''}">${l}</button>`).join('')}</div>`;
-  if(taxTab!=='info')h+=`<div class="tyrow">${ys.map(v=>`<button class="chip ${v===y?'on':''}" data-a="taxy" data-v="${v}">ปีภาษี ${v}</button>`).join('')}</div><div class="tsum" id="tsum">${taxSumHTML(y,c)}</div>`;
+  if(taxTab!=='info')h+=`<div class="tyrow">${ys.map(v=>`<button class="chip ${v===y?'on':''}" data-a="taxy" data-v="${v}">ปีภาษี ${v}</button>`).join('')}</div><div class="tsum" id="tsum">${taxSumHTML(y,c)}</div>${TYR[y]?'':`<div class="card warn" style="margin-top:8px"><div class="note" style="margin:0">ปี ${y} แอปใช้อัตราภาษีและเพดานลดหย่อนของปี 2569 ไปก่อน ถ้ารัฐเปลี่ยนกฎ (เช่น กองทุนหรือมาตรการใหม่) ผลอาจคลาดเคลื่อน บอกผู้พัฒนาให้อัปเดตได้</div></div>`}`;
   if(taxTab==='inc')h+=`<div class="note" style="margin:6px 0 8px">ช่องที่มี 🔗 ดึงยอดจากรายการที่บันทึกให้อัตโนมัติ ช่องอื่นใส่ยอดรวมทั้งปี (ม.ค.–ธ.ค. ${y}) ก่อนถูกหักภาษีได้เอง</div>
     ${taxPull(y)}${taxGroups(y,TINC,c)}<button class="btn" data-a="taxtab" data-v="ded" style="margin-top:12px">ถัดไป: ลดหย่อนภาษี</button>`;
   else if(taxTab==='ded')h+=`<div class="note" style="margin:6px 0 8px">ทุกคนได้ลดหย่อนส่วนตัว 60,000 อัตโนมัติ ใส่เฉพาะรายการที่มีจริงและมีหลักฐาน แอปจะตัดส่วนที่เกินเพดานให้เอง</div>
