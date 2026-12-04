@@ -1,5 +1,5 @@
 // Offline support: app files are cached on first open; the page itself is fetched fresh when online so updates arrive.
-const V='ledger-v6',CORE=['./','index.html','manifest.json','icon-180.png','icon-192.png','icon-512.png'];
+const V='ledger-v7',CORE=['./','index.html','manifest.json','icon-180.png','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{
