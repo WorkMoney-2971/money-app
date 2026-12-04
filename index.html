@@ -236,6 +236,7 @@ select.inp{appearance:auto}
 .card.warn{border-color:#e0a23a}
 .tit{display:grid;grid-template-columns:1fr 120px 32px;gap:6px;padding:8px 0;border-top:1px solid var(--line);align-items:center}.tit .inp{margin:0;height:40px;font-size:14px;width:100%;min-width:0}.tit .binp{width:100%;height:40px;grid-column:2/4}.tit input[data-f=n]{grid-column:1/3}
 .lnk{background:none;border:0;padding:0 0 0 4px;color:var(--tr);text-decoration:underline;font-size:11.5px}
+.wlt{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink);cursor:pointer}.wlt input{width:18px;height:18px;accent-color:var(--in)}.cr.wl{cursor:pointer}.cr.wl small{display:block;font-size:11.5px;color:var(--mute)}
 .tsl{font-size:11.5px;opacity:.75;margin-bottom:2px}.tf.tlk .binp{background:transparent;border-style:dashed;color:var(--mute)}.tf small.tl2{color:var(--tr)}
 </style>
 </head>
@@ -303,7 +304,7 @@ const DEF_CATS=[
 const DEF_ACCTS=[{id:'cash',name:'เงินสด',kind:'cash'},{id:'bank',name:'ธนาคาร',kind:'bank'}];
 const KIND={cash:'เงินสด',bank:'บัญชีธนาคาร',credit:'บัตรเครดิต'};
 const CFG=['cats','accts','budgets','recur','quick','goals','debts','worth','tax','pin'];
-const blank=()=>({cats:DEF_CATS.map(c=>({...c})),accts:DEF_ACCTS.map(a=>({...a})),budgets:{},recur:[],quick:[],goals:[],debts:[],worth:{items:[],hist:{}},tax:{y:'',d:{},map:{},it:{}},pin:'',months:{}});
+const blank=()=>({cats:DEF_CATS.map(c=>({...c})),accts:DEF_ACCTS.map(a=>({...a})),budgets:{},recur:[],quick:[],goals:[],debts:[],worth:{items:[],hist:{},lk:{}},tax:{y:'',d:{},map:{},it:{}},pin:'',months:{}});
 function cleanItem(e){
   if(!e||typeof e!=='object'||!isD(e.date)||!['in','ex','tr','sd','sw'].includes(e.t))return null;
   const amt=num(e.amt);if(!(amt>0))return null;
@@ -331,7 +332,7 @@ function norm(o){
 function normWorth(w){
   w=w&&typeof w==='object'?w:{};const hist={};
   if(w.hist&&typeof w.hist==='object')for(const k of Object.keys(w.hist))if(/^\d{4}-\d{2}$/.test(k)&&w.hist[k])hist[k]={a:num(w.hist[k].a),l:num(w.hist[k].l)};
-  return{items:arr(w.items).filter(x=>x&&x.id).map(x=>({id:str(x.id,40),name:str(x.name,40)||'รายการ',kind:x.kind==='liab'?'liab':'asset',group:WG[x.group]?x.group:(x.kind==='liab'?'loth':'oth'),value:Math.abs(num(x.value))})),hist};
+  return{items:arr(w.items).filter(x=>x&&x.id).map(x=>({id:str(x.id,40),name:str(x.name,40)||'รายการ',kind:x.kind==='liab'?'liab':'asset',group:WG[x.group]?x.group:(x.kind==='liab'?'loth':'oth'),value:Math.abs(num(x.value))})),hist,lk:{...(w.lk&&(w.lk.c===0||w.lk.c===1)?{c:w.lk.c}:{}),...(w.lk&&(w.lk.t===0||w.lk.t===1)?{t:w.lk.t}:{})}};
 }
 const WG={dep:'เงินสดและเงินฝาก',inv:'เงินลงทุน (หุ้น กองทุน คริปโต)',prop:'ทรัพย์สิน (บ้าน รถ ทอง)',oth:'ทรัพย์สินอื่นๆ',card:'หนี้บัตรเครดิต',loan:'สินเชื่อ/ผ่อนชำระ',loth:'หนี้อื่นๆ'};
 const WGA=['dep','inv','prop','oth'],WGL=['card','loan','loth'];
@@ -643,7 +644,7 @@ V.menu=()=>{
   const items=[['save','เงินเก็บ','คงเหลือ '+baht(savBal().b)],['tax','คำนวณภาษี',taxMenuSub()],['cat','หมวดหมู่',S.cats.length+' หมวด · เพิ่ม/ลบเอง'],['budget','งบประมาณ',Object.keys(S.budgets).length?Object.keys(S.budgets).length+' หมวดตั้งงบไว้':'ตั้งงบรายเดือนแยกหมวด'],
    ['recur','รายการประจำ',S.recur.length?S.recur.length+' รายการ · ค่าห้อง ค่าเน็ต ฯลฯ':'ตั้งครั้งเดียว เตือนทุกเดือน'],['quick','ทางลัดบันทึกด่วน',S.quick.length?S.quick.length+' ปุ่ม':'แตะครั้งเดียวบันทึกเสร็จ'],
    ['goals','เป้าหมายการออม',S.goals.length?S.goals.length+' เป้าหมาย':'เก็บเงินซื้อของที่อยากได้'],['debts','หนี้/ยืมเงิน',lendOut?lendOut+' รายการค้างอยู่':'ใครยืมเรา เรายืมใคร'],
-   ['worth','ทรัพย์สินสุทธิ',S.worth.items.length?'สุทธิ '+baht(worthCalc().n):'ทรัพย์สิน − หนี้สิน'],['accts','บัญชีและบัตร',S.accts.length+' บัญชี · เพิ่มบัตรเครดิต'],['backup','สำรอง/กู้คืน','ดาวน์โหลด นำเข้า CSV'],
+   ['worth','ทรัพย์สินสุทธิ',(()=>{const w=worthCalc();return w.a||w.l?'สุทธิ '+baht(w.n):'ทรัพย์สิน − หนี้สิน'})()],['accts','บัญชีและบัตร',S.accts.length+' บัญชี · เพิ่มบัตรเครดิต'],['backup','สำรอง/กู้คืน','ดาวน์โหลด นำเข้า CSV'],
    ['lock','ล็อกด้วย PIN',S.pin?'เปิดใช้อยู่':'ยังไม่ได้ตั้ง'],['theme','ธีม',{auto:'ตามเครื่อง',light:'สว่าง',dark:'มืด'}[lsGet('ledger-theme')||'auto']]];
   return `<div class="menu">${items.map(([k,t,d])=>`<button class="mi" data-a="sub" data-v="${k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICO[k]}</svg><b>${t}</b><small>${esc(d)}</small></button>`).join('')}</div>
   <div class="note">ข้อมูลบันทึกในบัญชี Claude ของคุณ เห็นได้เฉพาะคุณ (ถ้าเปิดนอก Claude ข้อมูลจะเก็บในเบราว์เซอร์เครื่องนี้)</div>`;
@@ -738,15 +739,33 @@ V.backup=()=>{
   <button class="btn soft" data-a="imptext">ตรวจสอบข้อความ</button>
   <div id="impbox"></div></div>`;
 };
+function worthLink(){const lk=S.worth.lk||(S.worth.lk={}),c=lk.c!==undefined?!!lk.c:!S.worth.items.some(x=>x.group==='dep'),t=lk.t!==undefined?!!lk.t:true;
+  const left=Math.round(balances(all()).tot*100)/100,sav=savBal().b,y=new Date().getFullYear()+543;
+  let tax=null;const g=taxIn(y);if(Object.keys(g).some(x=>TINCK.includes(x)&&g[x]>0)){const r=taxCalc(y,g);tax={y,due:Math.round(r.due),tax:r.tax}}
+  return{c,t,left,sav,tax}}
+function worthYears(){const A=all(),ys=[...new Set(A.map(e=>e.date.slice(0,4)))].sort().reverse().slice(0,6);
+  return ys.map(gy=>{const y=+gy+543,t=totals(A.filter(e=>e.date.slice(0,4)===gy)),g=taxIn(y),has=Object.keys(g).some(x=>TINCK.includes(x)&&g[x]>0),r=has?taxCalc(y,g):null;
+    const hk=Object.keys(S.worth.hist).filter(k=>k.slice(0,4)===gy).sort().pop(),h=hk?S.worth.hist[hk]:null;
+    return{gy,y,i:t.i,x:t.x,n:t.i-t.x,tax:r?r.tax:0,due:r?Math.round(r.due):0,nw:h?h.a-h.l:null,hk,has}})}
+function worthLinkHTML(w){const k=w.k,row=(lab,sub,v,a)=>`<div class="cr wl" style="grid-template-columns:1fr auto"${a?` data-a="sub" data-v="${a}" role="button"`:''}><span>${lab}<small>${sub}</small></span><b class="num ${v<0?'pex':''}">${sfmt(v)}${a?' ›':''}</b></div>`;
+  return {cash:`<div class="wg"><span>🔗 จากรายรับรายจ่ายที่บันทึก</span><label class="wlt"><input type="checkbox" data-a="wlk" data-v="c" ${k.c?'checked':''}>นับรวม</label></div>
+   ${k.c?`<div class="set" style="margin-bottom:4px">${row('เงินคงเหลือสะสม','รายรับ − รายจ่าย ทุกเดือนรวมกัน (ที่ยังไม่ได้ย้ายเข้าเงินเก็บ)',k.left,'sum')}${row('เงินเก็บ','จากเมนูเงินเก็บ',k.sav,'save')}</div>`
+   :`<div class="note" style="margin:0 0 4px">ปิดอยู่ ${S.worth.items.some(x=>x.group==='dep')?'(คุณใส่ยอดบัญชีเงินฝากเองแล้ว จึงไม่นับซ้ำ)':''} · ติ๊ก "นับรวม" เพื่อนำเงินคงเหลือและเงินเก็บจากแอปมารวม</div>`}`,
+   tax:k.tax?`<div class="wg"><span>🔗 ภาษีเงินได้ปี ${k.tax.y}</span><label class="wlt"><input type="checkbox" data-a="wlk" data-v="t" ${k.t?'checked':''}>นับรวม</label></div>
+   ${k.t?`<div class="set" style="margin-bottom:4px">${row(k.tax.due>0?'ภาษีที่ต้องจ่ายเพิ่ม':'ภาษีที่จะได้คืน (นับเป็นทรัพย์สิน)','จากเมนูคำนวณภาษี ณ วันนี้',Math.abs(k.tax.due),'tax')}</div>`:''}`:''}}
 function worthCalc(){
   const it=S.worth.items,lend=S.debts.filter(d=>!d.paid&&d.dir==='lend').reduce((x,d)=>x+d.amt,0),borrow=S.debts.filter(d=>!d.paid&&d.dir==='borrow').reduce((x,d)=>x+d.amt,0);
-  const a=it.filter(x=>x.kind==='asset').reduce((x,y)=>x+y.value,0)+lend,l=it.filter(x=>x.kind==='liab').reduce((x,y)=>x+y.value,0)+borrow;
-  return{a,l,n:a-l,lend,borrow};
+  const k=worthLink();let a=it.filter(x=>x.kind==='asset').reduce((x,y)=>x+y.value,0)+lend,l=it.filter(x=>x.kind==='liab').reduce((x,y)=>x+y.value,0)+borrow;
+  if(k.c){if(k.left>0)a+=k.left;else l-=k.left;a+=Math.max(0,k.sav)}
+  if(k.t&&k.tax){if(k.tax.due>0)l+=k.tax.due;else a-=k.tax.due}
+  a=Math.round(a*100)/100;l=Math.round(l*100)/100;return{a,l,n:Math.round((a-l)*100)/100,lend,borrow,k};
 }
 function worthSnap(){const w=worthCalc();S.worth.hist[ymd(new Date()).slice(0,7)]={a:w.a,l:w.l}}
 let wK='asset';
 V.worth=()=>{
-  const w=worthCalc(),it=S.worth.items,tot=w.a+w.l||1;
+  const w=worthCalc(),it=S.worth.items,tot=w.a+w.l||1,LH=worthLinkHTML(w),ym0=ymd(new Date()).slice(0,7),h0=S.worth.hist[ym0];
+  if((it.length||w.a||w.l)&&(!h0||h0.a!==w.a||h0.l!==w.l)){S.worth.hist[ym0]={a:w.a,l:w.l};setTimeout(()=>persist('cfg'),0)}
+  const YR=worthYears();
   const grp=(g,kind)=>{const xs=it.filter(x=>x.kind===kind&&x.group===g);if(!xs.length)return '';
     return `<div class="wg"><span>${WG[g]}</span><b class="num">${fmt(xs.reduce((s2,x)=>s2+x.value,0))}</b></div><div class="set" style="margin-bottom:4px">${xs.map(x=>`<div class="cr" style="grid-template-columns:1fr auto auto"><span>${esc(x.name)}</span><input class="binp num" inputmode="decimal" data-w="${esc(x.id)}" value="${x.value||''}" placeholder="0" aria-label="มูลค่า ${esc(x.name)}"><button class="x ed" data-a="ed" data-k="worth" data-id="${esc(x.id)}">แก้ไข</button></div>`).join('')}</div>`};
   const auto=(lab,v)=>v?`<div class="wg"><span>${lab}</span><b class="num">${fmt(v)}</b></div><div class="note" style="margin:0 0 4px">คำนวณจากเมนู "หนี้/ยืมเงิน" ที่ยังไม่คืน</div>`:'';
@@ -754,10 +773,18 @@ V.worth=()=>{
   return `<div class="nw"><small>ทรัพย์สินสุทธิ (ทรัพย์สิน − หนี้สิน)</small><div class="big num">${baht(w.n)}</div>
   <div class="ratio"><b style="width:${w.a/tot*100}%;background:var(--in)"></b><b style="width:${w.l/tot*100}%;background:var(--ex)"></b></div>
   <div class="split" style="margin-top:10px"><div style="background:#ffffff1a"><span>ทรัพย์สินรวม</span><b class="num">${fmt(w.a)}</b></div><div style="background:#ffffff1a"><span>หนี้สินรวม</span><b class="num">${fmt(w.l)}</b></div></div></div>
-  ${!it.length?`<div class="card"><h4>เริ่มต้นใช้งาน</h4><div class="note" style="margin-top:0">สร้างรายการจากบัญชีและบัตรที่มีในแอป แล้วใส่ยอดเงินปัจจุบันของแต่ละบัญชี</div><button class="btn" data-a="wseed" style="margin-top:8px">สร้างจากบัญชีที่มี (${S.accts.length} บัญชี)</button></div>`:''}
-  <h2>ทรัพย์สิน</h2>${WGA.map(g=>grp(g,'asset')).join('')}${auto('ลูกหนี้ (คนอื่นยืมเรา)',w.lend)}${!it.some(x=>x.kind==='asset')&&!w.lend?'<div class="empty">ยังไม่มีรายการทรัพย์สิน</div>':''}
-  <h2>หนี้สิน</h2>${WGL.map(g=>grp(g,'liab')).join('')}${auto('เงินที่ยืมคนอื่น',w.borrow)}${!it.some(x=>x.kind==='liab')&&!w.borrow?'<div class="empty">ไม่มีหนี้สิน</div>':''}
+  ${!it.length?`<div class="card"><h4>เริ่มต้นใช้งาน</h4><div class="note" style="margin-top:0">สร้างรายการจากบัญชีและบัตรที่มีในแอป แล้วใส่ยอดเงินปัจจุบันของแต่ละบัญชี (ถ้าใส่ยอดบัญชีเอง แอปจะเลิกนับเงินคงเหลือจากรายการให้อัตโนมัติ ไม่นับซ้ำ)</div><button class="btn" data-a="wseed" style="margin-top:8px">สร้างจากบัญชีที่มี (${S.accts.length} บัญชี)</button></div>`:''}
+  <h2>ทรัพย์สิน</h2>${LH.cash}${WGA.map(g=>grp(g,'asset')).join('')}${auto('ลูกหนี้ (คนอื่นยืมเรา)',w.lend)}${!it.some(x=>x.kind==='asset')&&!w.lend&&!w.k.c?'<div class="empty">ยังไม่มีรายการทรัพย์สิน</div>':''}
+  <h2>หนี้สิน</h2>${LH.tax}${WGL.map(g=>grp(g,'liab')).join('')}${auto('เงินที่ยืมคนอื่น',w.borrow)}${!it.some(x=>x.kind==='liab')&&!w.borrow&&!(w.k.t&&w.k.tax)?'<div class="empty">ไม่มีหนี้สิน</div>':''}
   ${hk.length>=2?`<h2>ทรัพย์สินสุทธิย้อนหลัง</h2><div class="trend" style="height:110px">${hv.map((v,i)=>`<div class="tc" title="${esc(thM(hk[i]))}: ${fmt(v)}"><i style="width:60%;max-width:28px;height:${Math.abs(v)/hm*100}%;background:${v<0?'var(--ex)':'var(--tr)'}"></i></div>`).join('')}</div><div class="tl">${hk.map(k=>`<span>${esc(thM(k))}</span>`).join('')}</div>`:''}
+  ${YR.length?`<h2>สรุปรายปี</h2>${YR.map(r=>`<div class="card yr" style="margin-top:0;margin-bottom:10px"><h4>ปี ${r.y}${r.gy===String(new Date().getFullYear())?' (ถึงวันนี้)':''}</h4>
+   <div class="dr" style="grid-template-columns:1fr auto"><span>รายรับ</span><b class="num pin">${fmt(r.i)}</b></div>
+   <div class="dr" style="grid-template-columns:1fr auto"><span>รายจ่าย</span><b class="num pex">${fmt(r.x)}</b></div>
+   <div class="dr" style="grid-template-columns:1fr auto"><span>เหลือ (รายรับ − รายจ่าย)</span><b class="num ${r.n<0?'pex':''}">${sfmt(r.n)}</b></div>
+   ${r.has?`<div class="dr" style="grid-template-columns:1fr auto"><span>ภาษีเงินได้ทั้งปี<small>${!r.tax&&!r.due?'ไม่ต้องเสียภาษี':r.due>0?'ต้องจ่ายเพิ่ม '+fmt(r.due):r.due<0?'ได้คืน '+fmt(-r.due):'จ่ายครบแล้ว (หัก ณ ที่จ่าย)'}</small></span><b class="num">${fmt(r.tax)}</b></div>
+   <div class="dr" style="grid-template-columns:1fr auto"><span><b>เหลือหลังภาษี</b><small>หักภาษีที่ต้องจ่ายเพิ่ม / บวกเงินคืน</small></span><b class="num ${r.n-r.due<0?'pex':''}">${sfmt(r.n-r.due)}</b></div>`:''}
+   ${r.nw!==null?`<div class="dr" style="grid-template-columns:1fr auto"><span>ทรัพย์สินสุทธิ<small>ยอดล่าสุดที่บันทึกไว้ (${esc(thM(r.hk))})</small></span><b class="num ${r.nw<0?'pex':''}">${sfmt(r.nw)}</b></div>`:''}</div>`).join('')}
+  <div class="note" style="margin-top:-4px">ภาษีคิดจากเมนูคำนวณภาษีของแต่ละปี (รวมยอดที่เชื่อมจากรายการ) · ทรัพย์สินสุทธิเก็บอัตโนมัติเดือนละครั้งเมื่อเปิดหน้านี้</div>`:''}
   <h2>เพิ่มรายการ</h2>
   <div class="ty two"><button data-a="wK" data-v="in" class="${wK==='asset'?'on':''}">ทรัพย์สิน</button><button data-a="wK" data-v="ex" class="${wK==='liab'?'on':''}">หนี้สิน</button></div>
   <label for="wn">ชื่อ</label><input class="inp" id="wn" maxlength="40" placeholder="${wK==='asset'?'เช่น ออมทรัพย์ SCB, กองทุน SSF, ทองคำ':'เช่น ผ่อนรถ, บัตร KTC, กยศ.'}">
@@ -1269,7 +1296,7 @@ function applyImport(n,merge){
   if(merge){
     const byId=(a,b)=>{const m=new Map(a.map(x=>[x.id,x]));b.forEach(x=>{if(!m.has(x.id))m.set(x.id,x)});return[...m.values()]};
     const months={...S.months};for(const k of Object.keys(n.months))months[k]=byId(months[k]||[],n.months[k]);
-    S={...S,cats:byId(S.cats,n.cats),accts:byId(S.accts,n.accts),budgets:{...n.budgets,...S.budgets},recur:byId(S.recur,n.recur),quick:byId(S.quick,n.quick),goals:byId(S.goals,n.goals),debts:byId(S.debts,n.debts),worth:{items:byId(S.worth.items,n.worth.items),hist:{...n.worth.hist,...S.worth.hist}},tax:{y:S.tax.y||n.tax.y,d:{...n.tax.d,...S.tax.d},map:{...n.tax.map,...S.tax.map},it:{...n.tax.it,...S.tax.it}},months};
+    S={...S,cats:byId(S.cats,n.cats),accts:byId(S.accts,n.accts),budgets:{...n.budgets,...S.budgets},recur:byId(S.recur,n.recur),quick:byId(S.quick,n.quick),goals:byId(S.goals,n.goals),debts:byId(S.debts,n.debts),worth:{items:byId(S.worth.items,n.worth.items),hist:{...n.worth.hist,...S.worth.hist},lk:{...n.worth.lk,...S.worth.lk}},tax:{y:S.tax.y||n.tax.y,d:{...n.tax.d,...S.tax.d},map:{...n.tax.map,...S.tax.map},it:{...n.tax.it,...S.tax.it}},months};
   }else S={...n,pin:S.pin};
   persistAll(old);pendingImp=null;render();toast(merge?'รวมข้อมูลแล้ว':'กู้คืนข้อมูลแล้ว');
 }
@@ -1358,6 +1385,7 @@ const A={
     if(j<0||j>=L.length)return;[L[i],L[j]]=[L[j],L[i]];persist('cfg');render()},
   catreset:()=>{let n=0;DEF_CATS.forEach(c=>{if(!S.cats.some(x=>x.id===c.id)){S.cats.push({...c});n++}});if(n){persist('cfg');render()}toast(n?`คืนค่า ${n} หมวดแล้ว`:'มีหมวดเริ่มต้นครบแล้ว')},
   cal:el=>{calSel=el.dataset.v;render()},
+  wlk:el=>{const k=el.dataset.v,w=worthLink();S.worth.lk[k]=(k==='c'?w.c:w.t)?0:1;persist('cfg');render()},
   wK:el=>{wK=el.dataset.v==='ex'?'liab':'asset';render()},
   wadd:()=>{const n=val('wn').trim();if(!n)return $('#werr').textContent='กรุณาใส่ชื่อ';
     S.worth.items.push({id:'w'+uid(),name:n.slice(0,40),kind:wK,group:WG[val('wg')]?val('wg'):(wK==='liab'?'loth':'oth'),value:Math.abs(num(val('wv')))});worthSnap();persist('cfg');render();toast('เพิ่มรายการแล้ว')},
