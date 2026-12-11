@@ -839,9 +839,10 @@ V.save=()=>{
   <div class="ty two"><button data-a="svT" data-v="ex" class="${svT==='sw'?'on':''}">นำออกไปใช้</button><button data-a="svT" data-v="in" class="${svT==='sd'?'on':''}">เก็บเพิ่ม</button></div>
   <div class="g2"><div><label for="sva">จำนวนเงิน</label><input class="inp num" id="sva" inputmode="decimal" placeholder="0"></div><div><label for="svd">วันที่</label><input class="inp" type="date" id="svd" value="${today}"></div></div>
   <label for="svacc">${svT==='sw'?'นำออกจากเงินเก็บในบัญชี':'เก็บเงินจากบัญชี (เงินเก็บจะอยู่ในบัญชีนี้)'}</label><select class="inp" id="svacc">${opt(S.accts.map(a=>[a.id,a.name+(svT==='sw'?' (มี '+fmt(sby[a.id]||0)+')':'')]),defAcc)}</select>
+  ${svT==='sw'?`<label for="svto">รับเงินเข้าบัญชี</label><select class="inp" id="svto"><option value="">บัญชีเดียวกัน</option>${opt(S.accts.map(a=>[a.id,a.name]),'')}</select>`:''}
   <label for="svn">บันทึกช่วยจำ</label><input class="inp" id="svn" maxlength="80" placeholder="${svT==='sw'?'เช่น เดือนนี้ค่าใช้จ่ายเยอะ':'เช่น โบนัส'}">
   <div class="err" id="sverr"></div><button class="btn" data-a="svadd" style="margin-top:4px">${svT==='sw'?'นำออกไปใช้':'เก็บเข้าเงินเก็บ'}</button>
-  <div class="note">${svT==='sw'?'เงินที่นำออกจะเพิ่มเข้ายอดคงเหลือของเดือนตามวันที่เลือก (ไม่นับเป็นรายรับ)':'เงินที่เก็บจะหักออกจากยอดคงเหลือของเดือนตามวันที่เลือก (ไม่นับเป็นรายจ่าย)'}</div>
+  <div class="note">${svT==='sw'?'เงินที่นำออกจะเพิ่มเข้ายอดคงเหลือของเดือนตามวันที่เลือก (ไม่นับเป็นรายรับ) · ถ้าเลือกรับเข้าบัญชีอื่น เช่น ถอนเงินเก็บในธนาคารออกมาเป็นเงินสด แอปจะบันทึกรายการโอนให้ด้วย':'เงินที่เก็บจะหักออกจากยอดคงเหลือของเดือนตามวันที่เลือก (ไม่นับเป็นรายจ่าย)'}</div>
   <h2>ประวัติเงินเก็บ</h2>${hist.length?hist.map(item).join(''):'<div class="empty">ยังไม่มีประวัติ</div>'}
   <div class="note">แตะรายการในประวัติเพื่อแก้ไขหรือลบ</div>`;
 };
@@ -1460,8 +1461,9 @@ const A={
   svT:el=>{svT=el.dataset.v==='ex'?'sw':'sd';render()},
   svadd:()=>{const a=num(val('sva')),d=val('svd'),er=m=>{$('#sverr').textContent=m};if(!(a>0))return er('กรุณาใส่จำนวนเงิน');if(!isD(d))return er('กรุณาเลือกวันที่');
     const sacc=val('svacc')||S.accts[0].id,sav=savBy()[sacc]||0;if(svT==='sw'&&a>sav+0.004)return er(`เงินเก็บใน${acct(sacc).name}มีไม่พอ (มี ${fmt(sav)} บาท)`);
-    const rec={id:uid(),t:svT,amt:a,cat:'',acc:sacc,date:d,note:val('svn').trim().slice(0,80),ts:Date.now()};putEntry(rec);render();
-    toast(svT==='sw'?`นำออก ${fmt(a)} บาท เข้าเดือน${thM(d.slice(0,7),{month:'long'})}แล้ว`:'เก็บเข้าเงินเก็บแล้ว',()=>{dropEntry(rec);render()})},
+    const rec={id:uid(),t:svT,amt:a,cat:'',acc:sacc,date:d,note:val('svn').trim().slice(0,80),ts:Date.now()},to=svT==='sw'?val('svto'):'',made=[rec];putEntry(rec);
+    if(to&&to!==sacc){const tr={id:uid(),t:'tr',amt:a,cat:'',acc:sacc,to,date:d,note:'นำเงินเก็บออกมาใช้',ts:Date.now()+1};putEntry(tr);made.push(tr)}render();
+    toast(svT==='sw'?`นำออก ${fmt(a)} บาท เข้าเดือน${thM(d.slice(0,7),{month:'long'})}แล้ว`:'เก็บเข้าเงินเก็บแล้ว',()=>{made.forEach(dropEntry);render()})},
   mv:el=>{const k=el.dataset.k,id=el.dataset.id,dir=+el.dataset.v,L=k==='cat'?S.cats:k==='icat'?S.inv.cats:S.accts,i=L.findIndex(x=>x.id===id);if(i<0)return;
     let j=i+dir;if(k==='cat')while(j>=0&&j<L.length&&L[j].type!==L[i].type)j+=dir;
     if(j<0||j>=L.length)return;[L[i],L[j]]=[L[j],L[i]];persist('cfg');render()},

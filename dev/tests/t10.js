@@ -13,7 +13,7 @@ await p.click('[data-a=svleft][data-v="2026-11"]');await W();
 console.log('Nov balance after save:',await bal('2026-11'));
 // over-withdraw blocked
 await p.fill('#sva','99999');await p.click('[data-a=svadd]');await W();console.log('over-withdraw msg:',await p.textContent('#sverr'));
-await p.fill('#sva','3000');await p.selectOption('#svacc','cash');await p.fill('#svn','ค่าใช้จ่ายเยอะ');await p.click('[data-a=svadd]');await W();
+await p.fill('#sva','3000');await p.selectOption('#svacc','bank');await p.selectOption('#svto','cash');await p.fill('#svn','ค่าใช้จ่ายเยอะ');await p.click('[data-a=svadd]');await W();
 console.log('Dec balance after withdraw:',await bal('2026-12'));
 await p.screenshot({path:'s-save1.png'});
 // edit withdraw to 2500, then delete it
