@@ -238,6 +238,7 @@ select.inp{appearance:auto}
 .lnk{background:none;border:0;padding:0 0 0 4px;color:var(--tr);text-decoration:underline;font-size:11.5px}
 .wlt{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink);cursor:pointer}.wlt input{width:18px;height:18px;accent-color:var(--in)}.cr.wl{cursor:pointer}.cr.wl small{display:block;font-size:11.5px;color:var(--mute)}
 .piv{color:var(--iv)}
+.sva+.sva{border-top:1px solid var(--line)}.sva{padding-bottom:8px}.svbar{height:6px;border-radius:3px;background:var(--soft);overflow:hidden}.svbar i{display:block;height:100%;background:var(--sv);border-radius:3px}
 .tsl{font-size:11.5px;opacity:.75;margin-bottom:2px}.tf.tlk .binp{background:transparent;border-style:dashed;color:var(--mute)}.tf small.tl2{color:var(--tr)}
 </style>
 </head>
@@ -760,7 +761,7 @@ function worthYears(){const A=all(),ys=[...new Set(A.map(e=>e.date.slice(0,4)))]
     return{gy,y,ivn,svn,i:t.i,x:t.x,n:t.i-t.x,tax:r?r.tax:0,due:r?Math.round(r.due):0,nw:h?h.a-h.l:null,hk,has}})}
 function worthLinkHTML(w){const k=w.k,row=(lab,sub,v,a)=>`<div class="cr wl" style="grid-template-columns:1fr auto"${a?` data-a="sub" data-v="${a}" role="button"`:''}><span>${lab}<small>${sub}</small></span><b class="num ${v<0?'pex':''}">${sfmt(v)}${a?' ›':''}</b></div>`;
   return {cash:`<div class="wg"><span>🔗 จากรายรับรายจ่ายที่บันทึก</span><label class="wlt"><input type="checkbox" data-a="wlk" data-v="c" ${k.c?'checked':''}>นับรวม</label></div>
-   ${k.c?`<div class="set" style="margin-bottom:4px">${row('เงินคงเหลือสะสม','รายรับ − รายจ่าย ทุกเดือนรวมกัน (ที่ยังไม่ได้ย้ายเข้าเงินเก็บ)',k.left,'sum')}${row('เงินเก็บ','จากเมนูเงินเก็บ',k.sav,'save')}</div>`
+   ${k.c?`<div class="set" style="margin-bottom:4px">${row('เงินคงเหลือสะสม','รายรับ − รายจ่าย ทุกเดือนรวมกัน (ที่ยังไม่ได้ย้ายเข้าเงินเก็บ)',k.left,'sum')}${row('เงินเก็บ',savByTxt()||'จากเมนูเงินเก็บ',k.sav,'save')}</div>`
    :`<div class="note" style="margin:0 0 4px">ปิดอยู่ ${S.worth.items.some(x=>x.group==='dep')?'(คุณใส่ยอดบัญชีเงินฝากเองแล้ว จึงไม่นับซ้ำ)':''} · ติ๊ก "นับรวม" เพื่อนำเงินคงเหลือและเงินเก็บจากแอปมารวม</div>`}`,
    inv:k.inv.any?`<div class="wg"><span>🔗 เงินลงทุน</span><label class="wlt"><input type="checkbox" data-a="wlk" data-v="i" ${k.i?'checked':''}>นับรวม</label></div>
    ${k.i?`<div class="set" style="margin-bottom:4px">${row('มูลค่าเงินลงทุนทั้งหมด','จากเมนูการลงทุน · กำไร/ขาดทุน '+(k.inv.pl>=0?'+':'−')+fmt(Math.abs(k.inv.pl)),k.inv.value,'inv')}</div>`:''}`:'',
@@ -807,6 +808,8 @@ V.worth=()=>{
   <div class="note">ใส่ยอดปัจจุบันเอง แล้วอัปเดตเมื่อเช็กยอดในแอปธนาคารหรือพอร์ตลงทุน (แตะตัวเลขเพื่อแก้ แตะที่อื่นเพื่อบันทึก · แตะ "แก้ไข" เพื่อเปลี่ยนชื่อ กลุ่ม หรือลบ) · แอปเก็บยอดสุทธิไว้เดือนละครั้งเพื่อแสดงกราฟย้อนหลัง</div>`;
 };
 const isSv=e=>e.t==='sd'||e.t==='sw';
+function savBy(){const m={};all().forEach(e=>{if(e.t==='sd')m[e.acc]=(m[e.acc]||0)+e.amt;else if(e.t==='sw')m[e.acc]=(m[e.acc]||0)-e.amt});for(const k in m)m[k]=Math.round(m[k]*100)/100;return m}
+const savByTxt=()=>{const m=savBy();return [...S.accts.map(a=>a.id),...Object.keys(m).filter(k=>!S.accts.some(a=>a.id===k))].filter(k=>m[k]).map(k=>acct(k).name+' '+fmt(m[k])).join(' · ')};
 function savBal(){let d=0,w=0;all().forEach(e=>{if(e.t==='sd')d+=e.amt;else if(e.t==='sw')w+=e.amt});return{d,w,b:Math.round((d-w)*100)/100}}
 const monthList=ym=>all().filter(e=>e.date.slice(0,7)===ym);
 function saveLeft(ym){
@@ -822,15 +825,20 @@ V.save=()=>{
   const yms=[...new Set(A.filter(e=>e.t==='in'||e.t==='ex'||e.t==='tr').map(e=>e.date.slice(0,7)))].sort().reverse().slice(0,12);
   const rows=yms.map(ym=>{const l=monthList(ym),t=totals(l),bt=Math.round(balances(l).tot*100)/100,dep=l.filter(e=>e.t==='sd').reduce((x,e)=>x+e.amt,0),wd=l.filter(e=>e.t==='sw').reduce((x,e)=>x+e.amt,0),ivn=l.filter(e=>e.t==='iv').reduce((x,e)=>x+e.amt,0)-l.filter(e=>e.t==='is').reduce((x,e)=>x+e.amt,0);
     return `<div class="dr"><span>${esc(thM(ym,{month:'long',year:'numeric'}))}${ym===tym?' (เดือนนี้)':''}<small>รายรับ−รายจ่าย ${sfmt(t.n)}${dep?' · เก็บแล้ว '+fmt(dep):''}${wd?' · นำมาใช้ '+fmt(wd):''}${ivn?' · ลงทุน '+sfmt(ivn):''}</small></span><b class="num ${bt<0?'pex':''}">${sfmt(bt)}</b>${bt>0?`<button class="sm pri" data-a="svleft" data-v="${ym}">เก็บ</button>`:`<small style="color:var(--mute);font-size:12px">${bt<0?'ติดลบ':'เก็บครบ'}</small>`}</div>`}).join('');
-  const hist=sorted(A.filter(isSv)),defAcc=(S.accts.find(a=>a.kind!=='credit')||S.accts[0]||{}).id;
+  const hist=sorted(A.filter(isSv)),sby=savBy(),ids=[...S.accts.map(a=>a.id),...Object.keys(sby).filter(k=>!S.accts.some(a=>a.id===k))],
+    held=ids.filter(k=>sby[k]),pos=held.reduce((x,k)=>x+Math.max(0,sby[k]),0)||1,
+    defAcc=svT==='sw'?(held.slice().sort((x,y)=>sby[y]-sby[x])[0]||(S.accts[0]||{}).id):(S.accts.find(a=>a.kind!=='credit')||S.accts[0]||{}).id;
   return `<div class="nw" style="background:var(--sv);color:#fff"><small>เงินเก็บคงเหลือ</small><div class="big num">${baht(sb.b)}</div>
   <div class="split"><div style="background:#ffffff26"><span>เก็บเข้าทั้งหมด</span><b class="num">${fmt(sb.d)}</b></div><div style="background:#ffffff26"><span>นำออกไปใช้ทั้งหมด</span><b class="num">${fmt(sb.w)}</b></div></div></div>
+  <h2>เงินเก็บอยู่ที่ไหนบ้าง</h2>
+  ${held.length?`<div class="card" style="margin-top:0">${held.map(k=>{const a=acct(k),v=sby[k];return `<div class="sva"><div class="dr" style="grid-template-columns:1fr auto;border-top:0;padding-bottom:2px"><span>${esc(a.name)}${KIND[a.kind]&&KIND[a.kind]!==a.name?`<small>${KIND[a.kind]}</small>`:''}</span><b class="num ${v<0?'pex':'psv'}">${sfmt(v)}</b></div><div class="svbar"><i style="width:${Math.max(0,v)/pos*100}%"></i></div></div>`}).join('')}</div>
+  <div class="note">คิดจากบัญชีที่เลือกตอนเก็บเงิน และหักออกเมื่อนำออกจากบัญชีนั้น ${held.some(k=>sby[k]<0)?'· <b>บัญชีที่ติดลบ</b> แปลว่าเคยนำเงินเก็บออกเข้าบัญชีนั้นมากกว่าที่เก็บไว้ แตะรายการในประวัติแล้วเปลี่ยนบัญชีให้ตรงได้':''}</div>`:'<div class="empty">ยังไม่มีเงินเก็บ</div>'}
   <h2>เงินคงเหลือแต่ละเดือน</h2><div class="card" style="margin-top:0">${rows||'<div class="note" style="margin:0">ยังไม่มีรายการรายรับรายจ่าย</div>'}</div>
   <div class="note">แตะ "เก็บ" เพื่อย้ายเงินคงเหลือของเดือนนั้นเข้าเงินเก็บ ยอดคงเหลือของเดือนนั้นจะกลายเป็น 0 (กด "เลิกทำ" ได้)</div>
   <h2>นำออกไปใช้ / เก็บเพิ่ม</h2>
   <div class="ty two"><button data-a="svT" data-v="ex" class="${svT==='sw'?'on':''}">นำออกไปใช้</button><button data-a="svT" data-v="in" class="${svT==='sd'?'on':''}">เก็บเพิ่ม</button></div>
   <div class="g2"><div><label for="sva">จำนวนเงิน</label><input class="inp num" id="sva" inputmode="decimal" placeholder="0"></div><div><label for="svd">วันที่</label><input class="inp" type="date" id="svd" value="${today}"></div></div>
-  <label for="svacc">${svT==='sw'?'นำเข้าบัญชี':'นำเงินจากบัญชี'}</label><select class="inp" id="svacc">${opt(S.accts.map(a=>[a.id,a.name]),defAcc)}</select>
+  <label for="svacc">${svT==='sw'?'นำออกจากเงินเก็บในบัญชี':'เก็บเงินจากบัญชี (เงินเก็บจะอยู่ในบัญชีนี้)'}</label><select class="inp" id="svacc">${opt(S.accts.map(a=>[a.id,a.name+(svT==='sw'?' (มี '+fmt(sby[a.id]||0)+')':'')]),defAcc)}</select>
   <label for="svn">บันทึกช่วยจำ</label><input class="inp" id="svn" maxlength="80" placeholder="${svT==='sw'?'เช่น เดือนนี้ค่าใช้จ่ายเยอะ':'เช่น โบนัส'}">
   <div class="err" id="sverr"></div><button class="btn" data-a="svadd" style="margin-top:4px">${svT==='sw'?'นำออกไปใช้':'เก็บเข้าเงินเก็บ'}</button>
   <div class="note">${svT==='sw'?'เงินที่นำออกจะเพิ่มเข้ายอดคงเหลือของเดือนตามวันที่เลือก (ไม่นับเป็นรายรับ)':'เงินที่เก็บจะหักออกจากยอดคงเหลือของเดือนตามวันที่เลือก (ไม่นับเป็นรายจ่าย)'}</div>
@@ -1276,7 +1284,7 @@ function saveEdit(){
   if(!it)return closeForm();
   if(k==='sv'){const amt=num(d.amt);if(!(amt>0))return er('กรุณาใส่จำนวนเงิน');if(!isD(d.date))return er('กรุณาเลือกวันที่');
     const rec={...it,t:d.t==='sw'?'sw':'sd',amt,acc:d.acc||it.acc,date:d.date,note:String(d.note||'').trim().slice(0,80)};
-    if(rec.t==='sw'){const avail=savBal().b+(it.t==='sw'?it.amt:-it.amt);if(amt>avail+0.004)return er(`เงินเก็บมีไม่พอ (มี ${fmt(avail)} บาท)`)}
+    if(rec.t==='sw'){const avail=(savBy()[rec.acc]||0)+(it.acc===rec.acc?(it.t==='sw'?it.amt:-it.amt):0);if(amt>avail+0.004)return er(`เงินเก็บใน${acct(rec.acc).name}มีไม่พอ (มี ${fmt(avail)} บาท)`)}
     putEntry(rec,it);closeForm();render();toast('บันทึกแล้ว');return}
   if(k==='iv'){const amt=num(d.amt);if(!(amt>0))return er('กรุณาใส่จำนวนเงิน');if(!isD(d.date))return er('กรุณาเลือกวันที่');
     putEntry({...it,t:d.t==='is'?'is':'iv',amt,cat:d.cat||it.cat,acc:d.acc||it.acc,date:d.date,note:String(d.note||'').trim().slice(0,80)},it);closeForm();render();toast('บันทึกแล้ว');return}
@@ -1451,8 +1459,8 @@ const A={
     S.inv.cats.push({id:'iv'+uid(),name:nm,color:col(val('icc')),tax:ITAX[val('ict')]?val('ict'):'x'});persist('cfg');render();toast('เพิ่มหมวดแล้ว')},
   svT:el=>{svT=el.dataset.v==='ex'?'sw':'sd';render()},
   svadd:()=>{const a=num(val('sva')),d=val('svd'),er=m=>{$('#sverr').textContent=m};if(!(a>0))return er('กรุณาใส่จำนวนเงิน');if(!isD(d))return er('กรุณาเลือกวันที่');
-    if(svT==='sw'&&a>savBal().b+0.004)return er(`เงินเก็บมีไม่พอ (คงเหลือ ${fmt(savBal().b)} บาท)`);
-    const rec={id:uid(),t:svT,amt:a,cat:'',acc:val('svacc')||S.accts[0].id,date:d,note:val('svn').trim().slice(0,80),ts:Date.now()};putEntry(rec);render();
+    const sacc=val('svacc')||S.accts[0].id,sav=savBy()[sacc]||0;if(svT==='sw'&&a>sav+0.004)return er(`เงินเก็บใน${acct(sacc).name}มีไม่พอ (มี ${fmt(sav)} บาท)`);
+    const rec={id:uid(),t:svT,amt:a,cat:'',acc:sacc,date:d,note:val('svn').trim().slice(0,80),ts:Date.now()};putEntry(rec);render();
     toast(svT==='sw'?`นำออก ${fmt(a)} บาท เข้าเดือน${thM(d.slice(0,7),{month:'long'})}แล้ว`:'เก็บเข้าเงินเก็บแล้ว',()=>{dropEntry(rec);render()})},
   mv:el=>{const k=el.dataset.k,id=el.dataset.id,dir=+el.dataset.v,L=k==='cat'?S.cats:k==='icat'?S.inv.cats:S.accts,i=L.findIndex(x=>x.id===id);if(i<0)return;
     let j=i+dir;if(k==='cat')while(j>=0&&j<L.length&&L[j].type!==L[i].type)j+=dir;
